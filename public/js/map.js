@@ -95,7 +95,9 @@ export function createMap(svg, { onSelect }) {
     const lab = LABEL[s.label];
     const text = el('text', { x: x + lab.dx, y: y + lab.dy, 'text-anchor': lab.anchor, class: 'label' }, g);
     text.textContent = s.name;
-    const badge = el('g', { class: 'badge', transform: `translate(${x + 9} ${y - 9})` }, g);
+    // 店家數徽章放在與站名相反的那一側，避免蓋到字
+    const [bx, by] = { r: [-10, -10], tr: [-10, -10], br: [-10, -10], l: [10, -10], tl: [10, -10], bl: [10, -10], t: [10, 10], b: [10, -10] }[s.label];
+    const badge = el('g', { class: 'badge', transform: `translate(${x + bx} ${y + by})` }, g);
     el('circle', { r: 8 }, badge);
     el('text', { y: 3.5, 'text-anchor': 'middle' }, badge);
     nodes.set(s.name, { g, badge, s });
