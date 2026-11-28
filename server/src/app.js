@@ -1,5 +1,6 @@
 import express from 'express';
 import { assertStation, parseStore } from './validate.js';
+import { CATEGORIES } from '../../public/js/schema.js';
 
 const CSP = [
   "default-src 'self'",
@@ -33,7 +34,10 @@ export function createApp({ repo, publicDir }) {
   });
 
   api.get('/stores/counts', async (req, res) => {
-    res.json(await repo.counts());
+    const category = typeof req.query.category === 'string' && CATEGORIES.includes(req.query.category)
+      ? req.query.category
+      : '';
+    res.json(await repo.counts(category));
   });
 
   api.get('/stores', async (req, res) => {
@@ -44,6 +48,15 @@ export function createApp({ repo, publicDir }) {
   api.post('/stores', async (req, res) => {
     const store = parseStore(req.body);
     res.status(201).json(await repo.create(store));
+  });
+
+  // 部分更新：沒給的欄位沿用原值；車站不能改
+  api.patch('/stores/:id', async (req, res) => {
+    const current = await repo.get(req.params.id);
+    if (!current) return res.status(404).json({ error: '找不到這家店' });
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const store = parseStore({ ...current, ...body, station: current.station });
+    res.json(await repo.update(req.params.id, store));
   });
 
   api.delete('/stores/:id', async (req, res) => {

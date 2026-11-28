@@ -1,8 +1,6 @@
 // 店家資料來源：有後端就走 API，偵測不到（例如 GitHub Pages）就改用瀏覽器 localStorage。
-import { CATEGORIES, LIMITS } from './schema.js';
-import { STATION_NAMES } from './stations.js';
-
-const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+// 兩種來源介面相同：list(station)、counts(category)、create(store)、update(id, patch)、remove(id)。
+import { parseStore, withDefaults } from './schema.js';
 
 async function request(path, options = {}) {
   const res = await fetch(`api/${path}`, {
@@ -19,8 +17,9 @@ function apiSource() {
   return {
     mode: 'api',
     list: (station) => request(`stores?station=${encodeURIComponent(station)}`),
-    counts: () => request('stores/counts'),
+    counts: (category = '') => request(`stores/counts${category ? `?category=${encodeURIComponent(category)}` : ''}`),
     create: (store) => request('stores', { method: 'POST', body: JSON.stringify(store) }),
+    update: (id, patch) => request(`stores/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
     remove: (id) => request(`stores/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   };
 }
@@ -31,53 +30,54 @@ function localSource() {
   const load = () => {
     try {
       const rows = JSON.parse(localStorage.getItem(KEY) || '[]');
-      return Array.isArray(rows) ? rows : [];
+      return Array.isArray(rows) ? rows.map(withDefaults) : [];
     } catch {
       return [];
     }
   };
   const save = (rows) => localStorage.setItem(KEY, JSON.stringify(rows));
-
-  // 與後端 parseStore 相同的規則。
-  const parse = (input) => {
-    const station = input.station;
-    const name = clean(input.name);
-    const category = clean(input.category);
-    const note = clean(input.note);
-    if (!STATION_NAMES.has(station)) throw new Error('找不到這個車站');
-    if (!name) throw new Error('請輸入店名');
-    if (name.length > LIMITS.name) throw new Error(`店名最多 ${LIMITS.name} 個字`);
-    if (category && !CATEGORIES.includes(category)) throw new Error('類型不在選項內');
-    if (note.length > LIMITS.note) throw new Error(`備註最多 ${LIMITS.note} 個字`);
-    return { station, name, category, note };
-  };
-  const isDup = (rows, s) => rows.some((r) => r.station === s.station && r.name.toLowerCase() === s.name.toLowerCase());
+  const isDup = (rows, s, exceptId) => rows.some((r) => r.id !== exceptId && r.station === s.station
+    && r.name.toLowerCase() === s.name.toLowerCase());
+  const now = () => new Date().toISOString();
 
   return {
     mode: 'local',
     async list(station) {
       return load().filter((r) => r.station === station).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     },
-    async counts() {
+    async counts(category = '') {
       const out = {};
-      for (const r of load()) out[r.station] = (out[r.station] || 0) + 1;
+      for (const r of load()) {
+        if (category && r.category !== category) continue;
+        out[r.station] = (out[r.station] || 0) + 1;
+      }
       return out;
     },
     async create(input) {
-      const store = parse(input);
+      const store = parseStore(input);
       const rows = load();
       if (isDup(rows, store)) throw new Error('這一站已經有同名店家');
-      const row = { id: crypto.randomUUID(), ...store, createdAt: new Date().toISOString() };
+      const row = { id: crypto.randomUUID(), ...store, createdAt: now() };
       rows.push(row);
       save(rows);
       return row;
+    },
+    async update(id, patch) {
+      const rows = load();
+      const i = rows.findIndex((r) => r.id === id);
+      if (i < 0) throw new Error('找不到這家店');
+      const store = parseStore({ ...rows[i], ...patch, station: rows[i].station });
+      if (isDup(rows, store, id)) throw new Error('這一站已經有同名店家');
+      rows[i] = { ...rows[i], ...store, updatedAt: now() };
+      save(rows);
+      return rows[i];
     },
     async remove(id) {
       save(load().filter((r) => r.id !== id));
       return null;
     },
     exportJson() {
-      return JSON.stringify({ app: 'eatingMap', version: 1, stores: load() }, null, 2);
+      return JSON.stringify({ app: 'eatingMap', version: 2, stores: load() }, null, 2);
     },
     // 匯入時逐筆驗證，略過不合規或重複的資料，回傳新增與略過筆數。
     importJson(text) {
@@ -89,9 +89,9 @@ function localSource() {
       let skipped = 0;
       for (const item of incoming) {
         try {
-          const store = parse(item || {});
+          const store = parseStore(item || {});
           if (isDup(rows, store)) throw new Error('dup');
-          rows.push({ id: crypto.randomUUID(), ...store, createdAt: new Date().toISOString() });
+          rows.push({ id: crypto.randomUUID(), ...store, createdAt: typeof item.createdAt === 'string' ? item.createdAt : now() });
           added += 1;
         } catch {
           skipped += 1;

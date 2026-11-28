@@ -1,4 +1,5 @@
 import { MongoClient, ObjectId } from 'mongodb';
+import { withDefaults } from '../../public/js/schema.js';
 
 export class DuplicateError extends Error {
   constructor() {
@@ -7,9 +8,8 @@ export class DuplicateError extends Error {
   }
 }
 
-const toDto = ({ _id, station, name, category, note, createdAt }) => ({
-  id: String(_id), station, name, category, note, createdAt,
-});
+const toDto = ({ _id, nameKey, ...rest }) => withDefaults({ id: String(_id), ...rest });
+const oid = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : null);
 
 // 整個程式只建立一次連線，所有請求共用。
 export async function connectMongo(url, dbName) {
@@ -25,8 +25,9 @@ export async function connectMongo(url, dbName) {
       const rows = await stores.find({ station }).sort({ createdAt: -1 }).toArray();
       return rows.map(toDto);
     },
-    async counts() {
-      const rows = await stores.aggregate([{ $group: { _id: '$station', n: { $sum: 1 } } }]).toArray();
+    async counts(category) {
+      const match = category ? [{ $match: { category } }] : [];
+      const rows = await stores.aggregate([...match, { $group: { _id: '$station', n: { $sum: 1 } } }]).toArray();
       return Object.fromEntries(rows.map((r) => [r._id, r.n]));
     },
     async create(store) {
@@ -39,9 +40,30 @@ export async function connectMongo(url, dbName) {
         throw err;
       }
     },
+    async get(id) {
+      const _id = oid(id);
+      const row = _id && (await stores.findOne({ _id }));
+      return row ? toDto(row) : null;
+    },
+    async update(id, store) {
+      const _id = oid(id);
+      if (!_id) return null;
+      try {
+        const row = await stores.findOneAndUpdate(
+          { _id },
+          { $set: { ...store, updatedAt: new Date() } },
+          { returnDocument: 'after' },
+        );
+        return row ? toDto(row) : null;
+      } catch (err) {
+        if (err.code === 11000) throw new DuplicateError();
+        throw err;
+      }
+    },
     async remove(id) {
-      if (!ObjectId.isValid(id)) return false;
-      const { deletedCount } = await stores.deleteOne({ _id: new ObjectId(id) });
+      const _id = oid(id);
+      if (!_id) return false;
+      const { deletedCount } = await stores.deleteOne({ _id });
       return deletedCount === 1;
     },
     async ping() {

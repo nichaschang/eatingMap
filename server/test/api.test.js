@@ -10,8 +10,18 @@ function memoryRepo() {
   return {
     async ping() {},
     async list(station) { return rows.filter((r) => r.station === station); },
-    async counts() {
-      return rows.reduce((acc, r) => ({ ...acc, [r.station]: (acc[r.station] || 0) + 1 }), {});
+    async counts(category) {
+      return rows
+        .filter((r) => !category || r.category === category)
+        .reduce((acc, r) => ({ ...acc, [r.station]: (acc[r.station] || 0) + 1 }), {});
+    },
+    async get(id) { return rows.find((r) => r.id === id) || null; },
+    async update(id, store) {
+      const i = rows.findIndex((r) => r.id === id);
+      if (i < 0) return null;
+      if (rows.some((r) => r.id !== id && r.station === store.station && r.nameKey === store.nameKey)) throw new DuplicateError();
+      rows[i] = { ...rows[i], ...store };
+      return rows[i];
     },
     async create(store) {
       if (rows.some((r) => r.station === store.station && r.nameKey === store.nameKey)) throw new DuplicateError();
@@ -104,4 +114,57 @@ test('回應帶安全標頭', async () => {
   const res = await fetch(`${base}/health`);
   assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(res.headers.get('x-powered-by'), null);
+});
+
+const patch = (id, body) => fetch(`${base}/stores/${id}`, {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+test('新欄位：預設去過、未評分；去過才保留日期', async () => {
+  const a = await (await post({ station: '劍潭', name: '大餅包小餅' })).json();
+  assert.equal(a.status, 'visited');
+  assert.equal(a.rating, 0);
+  assert.equal(a.price, 0);
+  const b = await (await post({ station: '劍潭', name: '豪大雞排', status: 'want', visitedOn: '2026-01-02', rating: 4, price: 1 })).json();
+  assert.equal(b.status, 'want');
+  assert.equal(b.visitedOn, '');
+  assert.equal(b.rating, 4);
+});
+
+test('新欄位驗證：評分、價位、狀態、日期不合規回 400', async () => {
+  for (const extra of [{ rating: 6 }, { rating: 2.5 }, { price: 5 }, { price: -1 }, { status: 'maybe' }, { visitedOn: '2026-02-30' }, { visitedOn: 'yesterday' }]) {
+    const res = await post({ station: '圓山', name: `X${JSON.stringify(extra)}`.slice(0, 30), ...extra });
+    assert.equal(res.status, 400, JSON.stringify(extra));
+  }
+});
+
+test('PATCH 部分更新：只改給的欄位，車站不能改', async () => {
+  const { id } = await (await post({ station: '東門', name: '小籠包', category: '小吃', note: '排隊' })).json();
+  const res = await patch(id, { rating: 5, price: 2, station: '西門', visitedOn: '2026-11-01' });
+  assert.equal(res.status, 200);
+  const row = await res.json();
+  assert.equal(row.station, '東門');
+  assert.equal(row.note, '排隊');
+  assert.equal(row.rating, 5);
+  assert.equal(row.visitedOn, '2026-11-01');
+});
+
+test('PATCH：改成同站已有的店名回 409，不存在回 404，壞資料回 400', async () => {
+  await post({ station: '古亭', name: '甲店' });
+  const { id } = await (await post({ station: '古亭', name: '乙店' })).json();
+  assert.equal((await patch(id, { name: '甲店' })).status, 409);
+  assert.equal((await patch(id, { name: '' })).status, 400);
+  assert.equal((await patch('nope', { name: 'A' })).status, 404);
+});
+
+test('依類型統計：只算符合類型的店，未知類型視同全部', async () => {
+  await post({ station: '永春', name: '麵1', category: '麵食' });
+  await post({ station: '永春', name: '飯1', category: '飯類' });
+  const noodles = await (await fetch(`${base}/stores/counts?category=${encodeURIComponent('麵食')}`)).json();
+  assert.equal(noodles['永春'], 1);
+  assert.equal(noodles['公館'], undefined);
+  const all = await (await fetch(`${base}/stores/counts?category=x`)).json();
+  assert.equal(all['永春'], 2);
 });
