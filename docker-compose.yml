@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    image: eatingmap:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3080}:3000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: ${DB_NAME:-eatingmap}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    # 不對外開 port，只有 app 連得到
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mongo-data:

@@ -1,0 +1,13 @@
+# 開發用：docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# 掛載原始碼，存檔後 node --watch 自動重啟；前端改完重新整理即可。
+services:
+  app:
+    command: ["node", "--watch", "server/src/index.js"]
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./server/src:/app/server/src:ro
+      - ./public:/app/public:ro
+  mongo:
+    ports:
+      - "127.0.0.1:27017:27017"
