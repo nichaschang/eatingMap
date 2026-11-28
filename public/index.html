@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="在自繪的台北捷運路線示意圖上，記錄每一站附近的美食。">
+  <meta name="theme-color" content="#e4572e">
+  <title>捷運美食地圖 eatingMap</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#e4572e"/><path d="M9 20h14M11 20c0-4 2-8 5-8s5 4 5 8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="16" cy="10" r="1.6" fill="#fff"/></svg>
+      <h1>捷運美食地圖</h1>
+    </div>
+    <span id="mode" class="mode" hidden></span>
+    <button id="menu-btn" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" hidden>
+      <span aria-hidden="true">⋯</span><span class="sr-only">資料選單</span>
+    </button>
+    <div id="menu" class="menu" hidden>
+      <button type="button" id="export-btn">匯出備份（JSON）</button>
+      <label class="menu-file">匯入備份…<input type="file" id="import-input" accept="application/json,.json"></label>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <div class="search">
+        <label for="search" class="sr-only">搜尋車站</label>
+        <input id="search" type="search" placeholder="搜尋車站，例如：中山、公館" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+        <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+      </div>
+
+      <nav class="line-tabs" aria-label="選擇路線">
+        <button type="button" class="tab" data-line="" aria-pressed="true">全部</button>
+      </nav>
+
+      <section class="map-card" aria-label="路線圖">
+        <svg id="map" class="map"></svg>
+        <div class="map-tools">
+          <button type="button" class="tool" id="zoom-in" aria-label="放大">＋</button>
+          <button type="button" class="tool" id="zoom-out" aria-label="縮小">－</button>
+          <button type="button" class="tool" id="zoom-fit" aria-label="顯示全圖">全</button>
+        </div>
+        <p class="map-hint">拖曳移動・雙指或滾輪縮放・點車站看美食</p>
+      </section>
+
+      <section class="station-list" aria-live="polite">
+        <h2 id="list-title">有記錄的車站</h2>
+        <ul id="list" class="chips"></ul>
+      </section>
+    </main>
+
+    <aside id="panel" class="panel" aria-labelledby="panel-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="panel-title">選一個車站</h2>
+          <div id="panel-codes" class="codes"></div>
+        </div>
+        <button type="button" id="panel-close" class="icon-btn close" aria-label="關閉">✕</button>
+      </div>
+      <div class="panel-body">
+        <p id="panel-empty" class="empty">在路線圖或清單點一個車站，就能看到和新增這站附近的美食。</p>
+        <form id="add-form" class="add-form" hidden novalidate>
+          <div class="field">
+            <label for="f-name">店名</label>
+            <input id="f-name" name="name" required maxlength="40" placeholder="例如：老張牛肉麵" autocomplete="off">
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="f-category">類型</label>
+              <select id="f-category" name="category"><option value="">不分類</option></select>
+            </div>
+            <div class="field grow">
+              <label for="f-note">備註</label>
+              <input id="f-note" name="note" maxlength="200" placeholder="出口、推薦菜…" autocomplete="off">
+            </div>
+          </div>
+          <button type="submit" class="primary">新增店家</button>
+          <p id="form-msg" class="form-msg" role="status"></p>
+        </form>
+        <ul id="stores" class="stores"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

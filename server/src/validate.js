@@ -1,7 +1,5 @@
 import { STATION_NAMES } from '../../public/js/stations.js';
-
-export const CATEGORIES = ['麵食', '飯類', '小吃', '甜點', '飲料', '咖啡', '早午餐', '異國', '火鍋', '其他'];
-export const LIMITS = { name: 40, note: 200 };
+import { CATEGORIES, LIMITS } from '../../public/js/schema.js';
 
 export class ValidationError extends Error {
   constructor(message) {
