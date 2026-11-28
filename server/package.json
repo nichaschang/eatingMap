@@ -1,0 +1,18 @@
+{
+  "name": "eatingmap-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "捷運美食地圖 API（Express＋MongoDB），同時提供 public/ 前端頁面",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^6.10.0"
+  }
+}
