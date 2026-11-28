@@ -91,16 +91,13 @@ export function createMap(svg, { onSelect }) {
     } else {
       const color = LINES.find((l) => l.id === s.lines[0]).color;
       el('circle', { cx: x, cy: y, r: 6, class: 'dot', stroke: color }, g);
+      // 有記錄店家時用路線色填滿（轉乘站用深色填滿）
+      g.style.setProperty('--lc', color);
     }
     const lab = LABEL[s.label];
     const text = el('text', { x: x + lab.dx, y: y + lab.dy, 'text-anchor': lab.anchor, class: 'label' }, g);
     text.textContent = s.name;
-    // 店家數徽章放在與站名相反的那一側，避免蓋到字
-    const [bx, by] = { r: [-10, -10], tr: [-10, -10], br: [-10, -10], l: [10, -10], tl: [10, -10], bl: [10, -10], t: [10, 10], b: [10, -10] }[s.label];
-    const badge = el('g', { class: 'badge', transform: `translate(${x + bx} ${y + by})` }, g);
-    el('circle', { r: 8 }, badge);
-    el('text', { y: 3.5, 'text-anchor': 'middle' }, badge);
-    nodes.set(s.name, { g, badge, s });
+    nodes.set(s.name, { g, s });
   }
 
   // ---- 視窗（viewBox）控制 ----
@@ -242,10 +239,10 @@ export function createMap(svg, { onSelect }) {
       for (const { g, s } of nodes.values()) g.classList.toggle('on-line', Boolean(id) && s.lines.includes(id));
     },
     setCounts(counts) {
-      for (const { g, badge, s } of nodes.values()) {
+      for (const { g, s } of nodes.values()) {
         const n = counts[s.name] || 0;
         g.classList.toggle('has-stores', n > 0);
-        badge.querySelector('text').textContent = n > 99 ? '99+' : String(n);
+        g.setAttribute('aria-label', `${s.name}（${s.codes.join('、')}）${n ? `，有 ${n} 家記錄` : ''}`);
       }
     },
   };

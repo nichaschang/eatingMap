@@ -175,6 +175,7 @@ button { cursor: pointer; }
 }
 .map-hint { position: absolute; left: 10px; bottom: 8px; margin: 0; font-size: .75rem; color: var(--mute); background: color-mix(in srgb, var(--map-bg) 90%, transparent); padding: 2px 8px; border-radius: 99px; pointer-events: none; }
 
+.hint-dot { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--map-ink); vertical-align: -1px; }
 .line-path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .line, .station { transition: opacity .2s; }
 .map.focus-line .line:not(.active) { opacity: .15; }
@@ -192,10 +193,9 @@ button { cursor: pointer; }
   paint-order: stroke; stroke: var(--map-halo); stroke-width: 4px; stroke-linejoin: round;
   pointer-events: none;
 }
-.station .badge { display: none; pointer-events: none; }
-.station.has-stores .badge { display: inline; }
-.station .badge circle { fill: var(--accent); stroke: var(--map-bg); stroke-width: 2; }
-.station .badge text { font-size: 9.5px; font-weight: 800; fill: var(--accent-ink); }
+/* 有記錄店家的站：實心（單線站用路線色，轉乘站用深色） */
+.station.has-stores .dot { fill: var(--lc, var(--map-ink)); }
+.station.has-stores .label { font-weight: 800; }
 .station:hover .ring, .station:focus-visible .ring { stroke: rgba(47, 111, 214, .55); }
 .station.selected .ring { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 16%, transparent); }
 .station.selected .label { fill: var(--accent); }
