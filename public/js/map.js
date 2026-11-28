@@ -233,6 +233,9 @@ export function createMap(svg, { onSelect }) {
     setSelected(name) {
       for (const { g, s } of nodes.values()) g.classList.toggle('selected', s.name === name);
     },
+    setFiltering(on) {
+      svg.classList.toggle('filtering', on);
+    },
     setLine(id) {
       svg.classList.toggle('focus-line', Boolean(id));
       for (const [lid, g] of lineGroups) g.classList.toggle('active', lid === id);

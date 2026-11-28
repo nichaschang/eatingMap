@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#e4572e">
   <title>捷運美食地圖 eatingMap</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="css/app.css">
   <script type="module" src="js/app.js"></script>
 </head>
@@ -17,6 +18,7 @@
       <h1>捷運美食地圖</h1>
     </div>
     <span id="mode" class="mode" hidden></span>
+    <button id="theme-btn" class="icon-btn" type="button" aria-label="切換深淺色：目前跟隨系統"><span aria-hidden="true">◐</span></button>
     <button id="menu-btn" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" hidden>
       <span aria-hidden="true">⋯</span><span class="sr-only">資料選單</span>
     </button>
@@ -35,7 +37,10 @@
       </div>
 
       <nav class="line-tabs" aria-label="選擇路線">
-        <button type="button" class="tab" data-line="" aria-pressed="true">全部</button>
+        <button type="button" class="tab" data-line="" aria-pressed="true">全部路線</button>
+      </nav>
+      <nav class="cat-tabs" aria-label="依類型篩選">
+        <button type="button" class="cat" data-cat="" aria-pressed="true">全部類型</button>
       </nav>
 
       <section class="map-card" aria-label="路線圖">
@@ -65,6 +70,10 @@
       <div class="panel-body">
         <p id="panel-empty" class="empty">在路線圖或清單點一個車站，就能看到和新增這站附近的美食。</p>
         <form id="add-form" class="add-form" hidden novalidate>
+          <div class="form-head">
+            <strong id="form-title">新增店家</strong>
+            <button type="button" id="cancel-edit" class="link-btn" hidden>取消編輯</button>
+          </div>
           <div class="field">
             <label for="f-name">店名</label>
             <input id="f-name" name="name" required maxlength="40" placeholder="例如：老張牛肉麵" autocomplete="off">
@@ -74,14 +83,35 @@
               <label for="f-category">類型</label>
               <select id="f-category" name="category"><option value="">不分類</option></select>
             </div>
-            <div class="field grow">
-              <label for="f-note">備註</label>
-              <input id="f-note" name="note" maxlength="200" placeholder="出口、推薦菜…" autocomplete="off">
+            <div class="field">
+              <label for="f-price">價位（每人）</label>
+              <select id="f-price" name="price"><option value="0">不填</option></select>
             </div>
           </div>
-          <button type="submit" class="primary">新增店家</button>
+          <div class="field">
+            <span class="label" id="rating-label">評分</span>
+            <div class="stars" role="radiogroup" aria-labelledby="rating-label">
+              <input type="hidden" name="rating" id="f-rating" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <span class="label" id="status-label">狀態</span>
+            <div class="status-row">
+              <div class="seg" role="radiogroup" aria-labelledby="status-label">
+                <label><input type="radio" name="status" value="visited" checked><span>去過</span></label>
+                <label><input type="radio" name="status" value="want"><span>想去</span></label>
+              </div>
+              <input type="date" id="f-visited" name="visitedOn" aria-label="去過的日期（可不填）">
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-note">備註</label>
+            <input id="f-note" name="note" maxlength="200" placeholder="出口、推薦菜…" autocomplete="off">
+          </div>
+          <button type="submit" class="primary" id="submit-btn">新增店家</button>
           <p id="form-msg" class="form-msg" role="status"></p>
         </form>
+        <div id="filter-note" class="filter-note" hidden></div>
         <ul id="stores" class="stores"></ul>
       </div>
     </aside>
